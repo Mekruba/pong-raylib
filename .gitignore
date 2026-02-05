@@ -1,0 +1,15 @@
+# Build artifacts
+build/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+
+# Editor stuff
+.vscode/
+.idea/
+
+# OS junk
+.DS_Store
