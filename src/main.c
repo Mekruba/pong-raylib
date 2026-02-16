@@ -28,7 +28,12 @@
 
 bool startRound = false;
 
-typedef enum { WAITING_FOR_SERVE, BALL_IN_PLAY, PAUSED } GameState;
+typedef enum {
+  TITLE_SCREEN,
+  WAITING_FOR_SERVE,
+  BALL_IN_PLAY,
+  PAUSED
+} GameState;
 
 typedef struct {
   Rectangle r;
@@ -82,13 +87,15 @@ GameState HandleScoreCollision(Ball *b, const Rectangle *b1,
 }
 
 void CPUAct(Ball *b, Player *p2) {
-  if(b->r.y + b->r.height / 2 > p2->puck.y + p2->puck.height /2) {
+  if (b->r.y + b->r.height / 2 > p2->puck.y + p2->puck.height / 2) {
     p2->puck.y += PUCKSPEED;
   }
-  if(b->r.y + b->r.height / 2 < p2->puck.y + p2->puck.height /2) {
+  if (b->r.y + b->r.height / 2 < p2->puck.y + p2->puck.height / 2) {
     p2->puck.y -= PUCKSPEED;
   }
 }
+
+
 int main(void) {
   InitWindow(800, 450, "pong-raylib");
   SetTargetFPS(60);
@@ -102,9 +109,7 @@ int main(void) {
   const Rectangle boundBoxP2 = {GetScreenWidth() - SCORE_REC_WIDTH, 0,
                                 SCORE_REC_WIDTH, SCORE_REC_HEIGHT};
 
-  GameState gameState = WAITING_FOR_SERVE;
-  printf("Gamestate \n");
-  printf("%d \n", gameState);
+  GameState gameState = TITLE_SCREEN;
 
   Rectangle puck = {50, 50, 50, 100};
   Ball ball = {
@@ -143,52 +148,77 @@ int main(void) {
 
   while (!WindowShouldClose()) {
 
-    // Update logic:
-    if (gameState == WAITING_FOR_SERVE) {
-      if (IsKeyDown(KEY_W) || IsKeyDown(KEY_S) || IsKeyDown(KEY_UP) ||
-          IsKeyDown(KEY_DOWN)) {
+    switch (gameState) {
+
+    case TITLE_SCREEN:
+      if (IsKeyPressed(KEY_ENTER)) {
+        gameState = WAITING_FOR_SERVE;
+      }
+      break;
+
+    case WAITING_FOR_SERVE:
+      if (IsKeyPressed(KEY_SPACE)) {
         gameState = BALL_IN_PLAY;
       }
-    }
+      break;
 
-    if (IsKeyDown(KEY_W)) {
-      player1.puck.y -= PUCKSPEED;
-    }
-    if (IsKeyDown(KEY_S)) {
-      player1.puck.y += PUCKSPEED;
-    }
-
-    if (IsKeyDown(KEY_UP)) {
-      player2.puck.y -= PUCKSPEED;
-    }
-    if (IsKeyDown(KEY_DOWN)) {
-      player2.puck.y += PUCKSPEED;
-    }
-
-    if (gameState == BALL_IN_PLAY) {
-      ball.r.y += ball.velocityY;
+    case BALL_IN_PLAY:
+      // Move ball
       ball.r.x += ball.velocityX;
+      ball.r.y += ball.velocityY;
 
-      CPUAct(&ball,&player2);
+      // Move pucks
+      if (IsKeyDown(KEY_W)) {
+        player1.puck.y -= PUCKSPEED;
+      }
+      if (IsKeyDown(KEY_S)) {
+        player1.puck.y += PUCKSPEED;
+      }
 
-      gameState = HandleScoreCollision(&ball, &boundBoxP1, &boundBoxP2,
-                                       &player1, &player2);
+      if (IsKeyDown(KEY_UP)) {
+        player2.puck.y -= PUCKSPEED;
+      }
+      if (IsKeyDown(KEY_DOWN)) {
+        player2.puck.y += PUCKSPEED;
+      }
+
       HandleWallCollision(&ball);
       HandlePuckCollision(&ball, &player1);
       HandlePuckCollision(&ball, &player2);
+      CPUAct(&ball, &player2);
+      gameState = HandleScoreCollision(&ball, &boundBoxP1, &boundBoxP2,
+                                       &player1, &player2);
+
+      break;
+
+    case PAUSED:
+      if (IsKeyPressed(KEY_P)) {
+        gameState = BALL_IN_PLAY;
+      }
+      break;
     }
 
+    // -------- DRAWING --------
     BeginDrawing();
     ClearBackground(BLACK);
-    // Render objects
-    DrawRectangleRec(ball.r, RED);
-    DrawRectangleRec(player1.puck, WHITE);
-    DrawRectangleRec(player2.puck, WHITE);
-    // Rende text fields
-    DrawText("pong-raylib", 280, 200, 40, RAYWHITE);
-    DrawText(TextFormat("%d", player1.score), 150, 150, 40, RAYWHITE);
-    DrawText(TextFormat("%d", player2.score), GetScreenWidth() - 150, 150, 40,
-             RAYWHITE);
+
+    switch (gameState) {
+
+    case TITLE_SCREEN:
+      DrawText("PONG", 330, 150, 60, WHITE);
+      DrawText("Press ENTER to Start", 250, 250, 30, GRAY);
+      break;
+
+    default:
+      DrawRectangleRec(ball.r, RED);
+      DrawRectangleRec(player1.puck, WHITE);
+      DrawRectangleRec(player2.puck, WHITE);
+
+      DrawText(TextFormat("%d", player1.score), 150, 150, 40, WHITE);
+      DrawText(TextFormat("%d", player2.score), 650, 150, 40, WHITE);
+      break;
+    }
+
     EndDrawing();
   }
 
